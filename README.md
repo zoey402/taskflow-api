@@ -1,18 +1,50 @@
-# Healthcare Plan API
+# 🏥 Enterprise Healthcare Plan API
 
-A comprehensive REST API for managing healthcare plans with advanced features including JSON Schema validation, HTTP caching, conditional requests, and Google OAuth2 authentication.
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.3-blue?logo=typescript)](https://www.typescriptlang.org/)
+[![Node.js](https://img.shields.io/badge/Node.js-18+-green?logo=node.js)](https://nodejs.org/)
+[![Redis](https://img.shields.io/badge/Redis-7.0-red?logo=redis)](https://redis.io/)
+[![Elasticsearch](https://img.shields.io/badge/Elasticsearch-8.12-yellow?logo=elasticsearch)](https://www.elastic.co/)
+[![RabbitMQ](https://img.shields.io/badge/RabbitMQ-3.12-orange?logo=rabbitmq)](https://www.rabbitmq.com/)
+[![Docker](https://img.shields.io/badge/Docker-Ready-blue?logo=docker)](https://www.docker.com/)
 
-## Features
+> **Production-ready microservice for healthcare plan management with advanced parent-child indexing, real-time search, and distributed messaging architecture.**
 
-- 🏥 **Healthcare Plan Management** - Full CRUD operations for healthcare plans
-- 🔐 **Google OAuth2 Authentication** - JWT token validation with RS256 algorithm
-- 🗄️ **Redis Storage** - High-performance key-value storage with optimistic locking
-- ✅ **JSON Schema Validation** - Robust data validation using AJV
-- ⚡ **HTTP Caching** - ETag-based conditional requests for optimal performance
-- 🔄 **PATCH Support** - Both JSON Patch (RFC 6902) and JSON Merge Patch (RFC 7396)
-- 🛡️ **Security** - Helmet, CORS, rate limiting, and comprehensive error handling
-- 📊 **Admin Interface** - Redis data management and system monitoring
-- 🚀 **TypeScript** - Full type safety and excellent developer experience
+## ✨ Key Features & Architecture Highlights
+
+### 🏗️ **Enterprise-Grade Architecture**
+- **Microservice Design** - Scalable, distributed system architecture
+- **Event-Driven Processing** - RabbitMQ message queues for async operations  
+- **Parent-Child Data Modeling** - Advanced Elasticsearch indexing for complex healthcare relationships
+- **Optimistic Locking** - ETag-based concurrency control for data consistency
+- **Horizontal Scalability** - Redis clustering and Elasticsearch sharding ready
+
+### 🔍 **Advanced Search & Indexing**
+- **Real-time Search** - Sub-second query performance with Elasticsearch
+- **Parent-Child Relationships** - Complex healthcare plan hierarchies (Plan → PlanService → CostShares)
+- **Flattened Storage** - Optimized Redis storage for fast retrieval
+- **Background Indexing** - Asynchronous Elasticsearch updates via message queues
+- **Full-text Search** - Rich query capabilities across all plan data
+
+### 🔐 **Security & Authentication**
+- **Google OAuth2 Integration** - Enterprise SSO with JWT RS256 validation
+- **Role-based Access Control** - Admin and user permission levels
+- **Rate Limiting** - DDoS protection and resource throttling
+- **Security Headers** - Helmet.js integration for comprehensive protection
+- **Input Validation** - JSON Schema validation with AJV
+
+### ⚡ **Performance & Caching**
+- **HTTP Caching** - ETag/Last-Modified conditional requests
+- **Redis Caching** - In-memory storage for sub-millisecond response times
+- **Connection Pooling** - Optimized database connection management
+- **Compression** - Gzip compression for reduced bandwidth
+- **Request Timeout Protection** - Prevents resource exhaustion
+
+### 🛠️ **Developer Experience**
+- **Full TypeScript** - Complete type safety and IntelliSense support
+- **OpenAPI Documentation** - Auto-generated API documentation
+- **Docker Compose** - One-command development environment
+- **Hot Reload** - Fast development with ts-node-dev
+- **Structured Logging** - Comprehensive request/error tracking
 
 ## Quick Start
 
