@@ -49,7 +49,7 @@ export class RedisService {
   }
 
   /**
-   * 🎯 Generate ETag key (老师的格式)
+   * 🎯 Generate ETag key
    */
   private getETagKey(planId: string): string {
     return `eTag:plan:${planId}`;
@@ -67,8 +67,7 @@ export class RedisService {
 
   /**
    * Flatten healthcare plan into individual objects
-   * 演示重点：将复杂对象拆解为单独的存储单元
-   * ✅ 修改：使用老师的命名约定
+   * Break down complex objects into separate storage units
    */
   private flattenHealthcarePlan(planData: GenericDataObject): Map<string, GenericDataObject> {
     const flattenedObjects = new Map<string, GenericDataObject>();
@@ -86,7 +85,7 @@ export class RedisService {
     };
     flattenedObjects.set(`plan:${planData.objectId}`, planObject);
 
-    // 2. ✅ 修改：使用 planCostShares 键名
+    // 2. Store planCostShares
     if (planData.planCostShares) {
       const costShares = {
         ...planData.planCostShares,
@@ -95,7 +94,7 @@ export class RedisService {
       flattenedObjects.set(`planCostShares:${planData.planCostShares.objectId}`, costShares);
     }
 
-    // 3. ✅ 修改：使用 linkedPlanServices 键名
+    // 3. Store linkedPlanServices
     if (planData.linkedPlanServices && Array.isArray(planData.linkedPlanServices)) {
       planData.linkedPlanServices.forEach((planService: any) => {
         // Store plan service with new key name
@@ -134,8 +133,7 @@ export class RedisService {
   }
 
   /**
-   * Reconstruct healthcare plan from flattened objects
-   * ✅ 修改：使用新的键名
+   * Reconstruct healthcare plan from flattened objects s
    */
   private async reconstructHealthcarePlan(planId: string): Promise<GenericDataObject | null> {
     try {
@@ -148,7 +146,6 @@ export class RedisService {
 
       const plan = JSON.parse(planData);
 
-      // ✅ 修改：使用 planCostShares 键名
       if (plan.planCostSharesId) {
         const costSharesKey = `planCostShares:${plan.planCostSharesId}`;
         const costSharesData = await this.client.get(costSharesKey);
@@ -159,7 +156,6 @@ export class RedisService {
         }
       }
 
-      // ✅ 修改：使用 linkedPlanServices 键名
       if (plan.linkedPlanServiceIds && plan.linkedPlanServiceIds.length > 0) {
         const linkedPlanServices = [];
 
@@ -218,7 +214,6 @@ export class RedisService {
 
   /**
    * Create a new resource with flattened storage
-   * 🎯 演示重点：创建时拆解对象并单独存储，使用ETag键
    */
   async create(
     resourceType: string, 
@@ -261,7 +256,6 @@ export class RedisService {
       multi.expire(key, config.cache.ttl);
     }
 
-    // 🎯 使用ETag键格式（匹配老师）
     const etagKey = this.getETagKey(id);
     multi.set(etagKey, metadata.etag);
     multi.expire(etagKey, config.cache.ttl);
@@ -304,7 +298,6 @@ export class RedisService {
 
   /**
    * Update a resource (re-flatten and store)
-   * 🎯 修改为使用ETag键
    */
   async update(
     resourceType: string, 
@@ -350,7 +343,6 @@ export class RedisService {
       multi.expire(key, config.cache.ttl);
     }
 
-    // 🎯 更新ETag键
     const etagKey = this.getETagKey(id);
     multi.set(etagKey, metadata.etag);
     multi.expire(etagKey, config.cache.ttl);
@@ -365,7 +357,6 @@ export class RedisService {
 
   /**
    * Delete all flattened objects for a plan
-   * ✅ 修改：更新键名模式匹配
    */
   private async deleteFlattenedObjects(planId: string): Promise<void> {
     console.log(`🗑️  Starting cascade delete for plan: ${planId}`);
@@ -375,20 +366,19 @@ export class RedisService {
       key.includes(planId) || 
       key.startsWith('plan:') || 
       key.startsWith('service:') || 
-      key.startsWith('linkedPlanServices:') ||  // ✅ 修改：新键名
-      key.startsWith('planCostShares:') ||      // ✅ 修改：新键名
+      key.startsWith('linkedPlanServices:') ||
+      key.startsWith('planCostShares:') ||   
       key.startsWith('planserviceCostShares:') || 
       key.startsWith('eTag:')
     );
 
     const keysToDelete: string[] = [];
     
-    // Step 1: 收集所有要删除的对象ID（保持层级关系）
+    // Step 1: Collect all object IDs to be deleted (maintaining hierarchical relationships)
     const planServiceIds = new Set<string>();
     
     for (const key of candidateKeys) {
       try {
-        // 处理 ETag keys
         if (key.startsWith('eTag:plan:')) {
           const etagPlanId = key.replace('eTag:plan:', '');
           if (etagPlanId === planId) {
@@ -398,7 +388,6 @@ export class RedisService {
           continue;
         }
 
-        // 处理 plan key
         if (key === `plan:${planId}`) {
           keysToDelete.push(key);
           console.log(`📋 Plan key: ${key}`);
@@ -409,13 +398,12 @@ export class RedisService {
         if (data) {
           const obj = JSON.parse(data);
           
-          // 收集直接子对象（Level 1: plan的直接子对象）
+          // Collect direct child objects (Level 1: direct children of plan)
           if (obj.parentPlanId === planId) {
             keysToDelete.push(key);
             console.log(`📋 Direct child: ${key} (parentPlanId: ${planId})`);
             
-            // ✅ 修改：检查新的 objectType
-            if (obj.objectType === 'planservice') {  // objectType 保持不变
+            if (obj.objectType === 'planservice') { 
               planServiceIds.add(obj.objectId);
             }
           }
@@ -425,18 +413,17 @@ export class RedisService {
       }
     }
 
-    // Step 2: 收集planservice的子对象（Level 2: 孙子对象）
+    // Step 2: Collect child objects of planservice (Level 2: grandchild objects)
     console.log(`🔍 Found planservices: [${Array.from(planServiceIds).join(', ')}]`);
     
     for (const key of candidateKeys) {
       try {
-        if (keysToDelete.includes(key)) continue; // 已经标记的跳过
+        if (keysToDelete.includes(key)) continue;
 
         const data = await this.client.get(key);
         if (data) {
           const obj = JSON.parse(data);
           
-          // 查找planservice的子对象
           if (obj.parentPlanServiceId && planServiceIds.has(obj.parentPlanServiceId)) {
             keysToDelete.push(key);
             console.log(`📋 Grandchild: ${key} (parentPlanServiceId: ${obj.parentPlanServiceId})`);
@@ -447,7 +434,7 @@ export class RedisService {
       }
     }
 
-    // Step 3: 执行删除
+    // Step 3: Execute deletion
     if (keysToDelete.length > 0) {
       console.log(`🗑️  Deleting ${keysToDelete.length} keys in total`);
       await this.client.del(...keysToDelete);
@@ -456,7 +443,7 @@ export class RedisService {
       console.log(`ℹ️  No keys found to delete for plan ${planId}`);
     }
     
-    // Step 4: 验证删除结果（调试用）
+    // Step 4: Verify deletion results
     if (process.env.NODE_ENV === 'development') {
       const remainingKeys = await this.client.keys('*');
       const relatedRemaining = remainingKeys.filter(key => 
@@ -472,7 +459,6 @@ export class RedisService {
 
   /**
    * Delete a resource (cascade delete all flattened objects)
-   * 🎯 修改为使用ETag键
    */
   async delete(resourceType: string, id: string, expectedETag?: string): Promise<boolean> {
     const current = await this.get(resourceType, id);
@@ -493,14 +479,12 @@ export class RedisService {
 
   /**
    * List all resources (reconstruct each one)
-   * 🎯 修改为通过plan键模式匹配而不是索引
    */
   async list(resourceType: string, limit?: number, offset?: number): Promise<{
     resources: StoredResource[];
     total: number;
     hasMore: boolean;
   }> {
-    // 通过模式匹配找到所有计划键
     const allPlanKeys = await this.client.keys('plan:*');
     const planIds = allPlanKeys.map(key => key.replace('plan:', ''));
     
@@ -574,7 +558,7 @@ export class RedisService {
   }
 
   /**
-   * 🎯 新增：获取特定计划的ETag
+   * Get ETag for specific plan
    */
   async getPlanETag(planId: string): Promise<string | null> {
     const etagKey = this.getETagKey(planId);
@@ -582,7 +566,7 @@ export class RedisService {
   }
 
   /**
-   * 🎯 新增：获取所有ETag键
+   * Get all ETag keys
    */
   async getAllETagKeys(): Promise<string[]> {
     return await this.client.keys('eTag:plan:*');

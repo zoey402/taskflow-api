@@ -511,9 +511,9 @@ async updatePlanIndex(planId: string, updatedData: GenericDataObject, patchInfo?
    */
   async getClusterHealth(): Promise<any> {
     try {
-      // ✅ 修正：不指定具体索引，获取整个集群健康状态
+      // Fix: Don't specify specific index, get entire cluster health status
       const response = await this.client.cluster.health({
-        timeout: '10s'  // ✅ 修正：增加超时时间
+        timeout: '10s'
       });
       
       return {

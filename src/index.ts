@@ -130,7 +130,6 @@ class HealthcarePlanAPI {
         description: 'REST API for managing healthcare plans with advanced features',
         baseUrl: `${baseUrl}${config.api.basePath}`,
         
-        // 🎯 演示核心信息
         demo_info: {
           elasticsearch_console: 'http://localhost:9200',
           kibana_console: 'http://localhost:25601/app/dev_tools#/console',
@@ -213,7 +212,7 @@ class HealthcarePlanAPI {
               auth: 'required',
               contentTypes: ['application/json-patch+json', 'application/merge-patch+json'],
               preconditions: 'If-Match, If-Unmodified-Since',
-              demo_effect: 'REAL-TIME index sync (演示重点)'
+              demo_effect: 'REAL-TIME index sync'
             },
             'DELETE /api/plans/{id}': {
               description: 'Delete a healthcare plan',
@@ -272,7 +271,6 @@ class HealthcarePlanAPI {
         documentation: `${req.protocol}://${req.get('host')}/docs`,
         health: `${req.protocol}://${req.get('host')}/health`,
         
-        // 🎯 演示快速入口
         demo_consoles: {
           kibana: 'http://localhost:25601/app/dev_tools#/console',
           rabbitmq: 'http://localhost:25673',
@@ -309,7 +307,7 @@ class HealthcarePlanAPI {
       // Validate schemas
       this.validateSchemas();
       
-      // 🎯 演示核心：启动队列消费者
+      // Start queue consumer
       await this.startQueueConsumers();
       
       // Start HTTP server
@@ -360,7 +358,7 @@ class HealthcarePlanAPI {
       await elasticsearchService['client'].ping();
       console.log('✅ Elasticsearch connection established');
       
-      // ✅ 添加这行：初始化索引mapping
+      // Initialize index mapping
       await elasticsearchService.initialize();
       
       // Try to get health status (optional)
@@ -412,7 +410,6 @@ class HealthcarePlanAPI {
 
   /**
    * Start queue consumers for background processing
-   * 🎯 演示核心：后台处理索引任务
    */
   private async startQueueConsumers(): Promise<void> {
     try {

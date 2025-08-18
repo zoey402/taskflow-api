@@ -109,7 +109,7 @@ export class RabbitMQService {
 
   /**
    * Publish indexing job to queue (NO notifications to avoid overview spam)
-   * 演示重点：POST/PATCH/DELETE 操作时触发
+   * triggered on POST/PATCH/DELETE operations
    */
   async publishIndexJob(
     planId: string,
@@ -170,7 +170,7 @@ export class RabbitMQService {
 
   /**
    * Start consuming indexing jobs
-   * 演示重点：后台处理队列消息
+   * Process queue messages in background
    */
   async startIndexingConsumer(): Promise<void> {
     if (!this.channel || this.isConsuming) {
@@ -209,7 +209,7 @@ export class RabbitMQService {
 
   /**
    * Process individual indexing job
-   * 演示核心：实际的 Elasticsearch 索引操作
+   * Actual Elasticsearch index operations
    */
   private async processIndexingJob(msg: amqp.Message): Promise<void> {
     if (!this.channel) {

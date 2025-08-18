@@ -31,7 +31,6 @@ const RESOURCE_TYPE = 'plans';
 
 /**
  * POST /api/plans - Create a new healthcare plan
- * 演示重点：创建后立即发布到队列进行索引
  */
 router.post('/', authenticate, asyncHandler(async (req: Request, res: Response) => {
   const startTime = Date.now();
@@ -53,7 +52,7 @@ router.post('/', authenticate, asyncHandler(async (req: Request, res: Response) 
   // Create resource in Redis
   const resource = await redisService.create(RESOURCE_TYPE, req.body, customId);
   
-  // 🎯 演示核心：发布到队列进行异步索引
+  // Publish to queue for asynchronous indexing
   try {
     await rabbitmqService.publishIndexJob(
       resource.id, 
@@ -175,7 +174,7 @@ router.put('/:id', authenticate, asyncHandler(async (req: Request, res: Response
   const expectedETag = conditionalHeaders['if-match'];
   const updatedResource = await redisService.update(RESOURCE_TYPE, id, req.body, expectedETag);
 
-  // 🎯 演示重点：PUT 操作发布更新队列消息
+  // PUT operation sends update message to queue
   try {
     await rabbitmqService.publishIndexJob(
       id, 
@@ -204,7 +203,7 @@ router.put('/:id', authenticate, asyncHandler(async (req: Request, res: Response
 
 /**
  * PATCH /api/plans/:id - Partial update of a healthcare plan
- * 🎯 演示核心：PATCH 操作实时同步到 Elasticsearch 索引
+ * performs real-time sync to Elasticsearch index
  */
 router.patch('/:id', authenticate, asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
@@ -260,7 +259,7 @@ router.patch('/:id', authenticate, asyncHandler(async (req: Request, res: Respon
   const expectedETag = conditionalHeaders['if-match'];
   const updatedResource = await redisService.update(RESOURCE_TYPE, id, cleanPatchedData, expectedETag);
 
-  // 🎯 演示核心：PATCH 操作的实时索引同步 (演示重点)
+  // Real-time index sync for PATCH operations
   try {
     // High priority immediate update for PATCH demo
     await rabbitmqService.publishIndexJob(
@@ -304,7 +303,7 @@ router.patch('/:id', authenticate, asyncHandler(async (req: Request, res: Respon
 }));
 
 /**
- * 🔧 辅助函数：递归移除所有_metadata字段
+ * Helper function: recursively remove all _metadata fields
  */
 function removeMetadataFields(obj: any): any {
   if (obj === null || typeof obj !== 'object') {
@@ -317,12 +316,10 @@ function removeMetadataFields(obj: any): any {
   
   const cleaned: any = {};
   for (const [key, value] of Object.entries(obj)) {
-    // 跳过_metadata字段
+    // skip metadata fields
     if (key === '_metadata') {
       continue;
     }
-    
-    // 递归清理嵌套对象
     cleaned[key] = removeMetadataFields(value);
   }
   
@@ -331,7 +328,7 @@ function removeMetadataFields(obj: any): any {
 
 /**
  * DELETE /api/plans/:id - Delete a healthcare plan
- * 🎯 演示重点：级联删除 (Redis + Elasticsearch)
+ * Cascading delete (Redis + Elasticsearch)
  */
 router.delete('/:id', authenticate, asyncHandler(async (req: Request, res: Response) => {
   const { id } = req.params;
@@ -363,7 +360,7 @@ router.delete('/:id', authenticate, asyncHandler(async (req: Request, res: Respo
     throw new NotFoundError('Healthcare plan', id);
   }
 
-  // 🎯 演示核心：级联删除 - 从索引中删除
+  // Cascading delete - delete from index
   try {
     await rabbitmqService.publishIndexJob(
       id, 
