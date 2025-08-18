@@ -9,56 +9,38 @@
 
 > **Production-ready microservice for healthcare plan management with advanced parent-child indexing, real-time search, and distributed messaging architecture.**
 
-## ✨ Key Features & Architecture Highlights
+## Features
 
-### 🏗️ **Enterprise-Grade Architecture**
-- **Microservice Design** - Scalable, distributed system architecture
-- **Event-Driven Processing** - RabbitMQ message queues for async operations  
-- **Parent-Child Data Modeling** - Advanced Elasticsearch indexing for complex healthcare relationships
-- **Optimistic Locking** - ETag-based concurrency control for data consistency
-- **Horizontal Scalability** - Redis clustering and Elasticsearch sharding ready
-
-### 🔍 **Advanced Search & Indexing**
-- **Real-time Search** - Sub-second query performance with Elasticsearch
-- **Parent-Child Relationships** - Complex healthcare plan hierarchies (Plan → PlanService → CostShares)
-- **Flattened Storage** - Optimized Redis storage for fast retrieval
-- **Background Indexing** - Asynchronous Elasticsearch updates via message queues
-- **Full-text Search** - Rich query capabilities across all plan data
-
-### 🔐 **Security & Authentication**
-- **Google OAuth2 Integration** - Enterprise SSO with JWT RS256 validation
-- **Role-based Access Control** - Admin and user permission levels
-- **Rate Limiting** - DDoS protection and resource throttling
-- **Security Headers** - Helmet.js integration for comprehensive protection
-- **Input Validation** - JSON Schema validation with AJV
-
-### ⚡ **Performance & Caching**
+- **CRUD Operations** - Complete healthcare plan management
+- **Google OAuth2** - JWT authentication with RS256
+- **Redis Storage** - Flattened object storage with ETag caching
+- **Elasticsearch** - Parent-child indexing for complex relationships
+- **RabbitMQ** - Async background processing
+- **JSON Schema** - Request validation with AJV
 - **HTTP Caching** - ETag/Last-Modified conditional requests
-- **Redis Caching** - In-memory storage for sub-millisecond response times
-- **Connection Pooling** - Optimized database connection management
-- **Compression** - Gzip compression for reduced bandwidth
-- **Request Timeout Protection** - Prevents resource exhaustion
+- **PATCH Support** - JSON Patch (RFC 6902) and JSON Merge Patch
 
-### 🛠️ **Developer Experience**
-- **Full TypeScript** - Complete type safety and IntelliSense support
-- **OpenAPI Documentation** - Auto-generated API documentation
-- **Docker Compose** - One-command development environment
-- **Hot Reload** - Fast development with ts-node-dev
-- **Structured Logging** - Comprehensive request/error tracking
+## Tech Stack
+
+- Node.js + TypeScript + Express
+- Redis (primary storage)
+- Elasticsearch (search & indexing)
+- RabbitMQ (message queue)
+- Docker Compose
 
 ## Quick Start
 
 ### Prerequisites
 
 - **Node.js** >= 18.0.0
-- **Redis** server
-- **Google OAuth2** credentials
+- **Docker & Docker Compose** (recommended)
+- **Google Cloud Account** (for OAuth2 setup)
 
 ### Installation
 
 1. **Clone and setup**
 ```bash
-git clone <repository-url>
+git clone https://github.com/zoey402/healthcare-plan-api.git
 cd healthcare-plan-api
 npm install
 ```
@@ -77,21 +59,27 @@ NODE_ENV=development
 # Redis Configuration
 REDIS_HOST=localhost
 REDIS_PORT=6379
-REDIS_PASSWORD=
-REDIS_DB=0
 
-# Google OAuth2 Configuration
+# Elasticsearch (will auto-start with Docker)
+ELASTICSEARCH_URL=http://localhost:9200
+
+# RabbitMQ (will auto-start with Docker)
+RABBITMQ_URL=amqp://healthcare:healthcare123@localhost:25672/healthcare_vhost
+
+# Google OAuth2 (required for production)
 GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
-GOOGLE_ISSUER=https://accounts.google.com
-GOOGLE_AUDIENCE=your-google-client-id.apps.googleusercontent.com
 
-# Development Mode (optional)
+# Development mode (optional)
 SKIP_AUTH=true  # Skip authentication in development
 ```
 
-3. **Start Redis** (using Docker)
+3. **Start Infrastructure** (using Docker)
 ```bash
-docker run -d --name redis -p 6379:6379 redis:latest
+# Start Redis, Elasticsearch, and RabbitMQ
+docker-compose up -d
+
+# Wait for services to be ready (30-60 seconds)
+docker-compose logs -f
 ```
 
 4. **Build and run**
@@ -137,94 +125,27 @@ curl -H "Authorization: Bearer YOUR_JWT_TOKEN" \
 ```
 
 ### Core Endpoints
-
-#### Create Healthcare Plan
 ```bash
-POST /api/plans
-Content-Type: application/json
-Authorization: Bearer <token>
+POST   /api/plans              # Create plan
+GET    /api/plans/{id}         # Get plan
+PUT    /api/plans/{id}         # Update plan
+PATCH  /api/plans/{id}         # Partial update
+DELETE /api/plans/{id}         # Delete plan
+GET    /api/plans              # List plans
 
-{
-  "planCostShares": {
-    "deductible": 2000,
-    "_org": "example.com",
-    "copay": 23,
-    "objectId": "1234vxc2324sdf-501",
-    "objectType": "membercostshare"
-  },
-  "linkedPlanServices": [...],
-  "_org": "example.com",
-  "objectId": "12xvxc345ssdsds-508",
-  "objectType": "plan",
-  "planType": "inNetwork",
-  "creationDate": "12-12-2017"
-}
+GET    /admin/health           # Health check
+GET    /admin/redis/info       # Redis status
 ```
 
-#### Get Healthcare Plan
-```bash
-GET /api/plans/{id}
-If-None-Match: "etag-value"  # Optional caching
+## Architecture
+
+```
+Client → API Server → Redis (primary) + Elasticsearch (search) + RabbitMQ (async)
 ```
 
-#### Update Healthcare Plan
-```bash
-PUT /api/plans/{id}
-Content-Type: application/json
-If-Match: "etag-value"  # Required for updates
-Authorization: Bearer <token>
-
-{...updated plan data...}
-```
-
-#### Partial Update (JSON Merge Patch)
-```bash
-PATCH /api/plans/{id}
-Content-Type: application/merge-patch+json
-If-Match: "etag-value"
-Authorization: Bearer <token>
-
-{
-  "planType": "outOfNetwork"
-}
-```
-
-#### Partial Update (JSON Patch)
-```bash
-PATCH /api/plans/{id}
-Content-Type: application/json-patch+json
-If-Match: "etag-value"
-Authorization: Bearer <token>
-
-[
-  {"op": "replace", "path": "/planType", "value": "outOfNetwork"}
-]
-```
-
-#### Delete Healthcare Plan
-```bash
-DELETE /api/plans/{id}
-If-Match: "etag-value"
-Authorization: Bearer <token>
-```
-
-#### List Healthcare Plans
-```bash
-GET /api/plans?limit=10&offset=0
-```
-
-### Admin Endpoints
-
-Admin endpoints require admin privileges:
-
-```bash
-GET /admin/info                 # API information
-GET /admin/redis/info           # Redis status
-GET /admin/redis/keys           # List Redis keys
-GET /admin/redis/key/{key}      # Get specific key value
-GET /admin/plans               # List all plans with metadata
-GET /admin/health              # Health check
-```
+- **Redis**: Stores flattened objects for fast retrieval
+- **Elasticsearch**: Indexes parent-child relationships for search
+- **RabbitMQ**: Handles background indexing jobs
 
 ## HTTP Caching & Conditional Requests
 
@@ -276,167 +197,6 @@ npm run lint         # Run ESLint
 npm run test         # Run tests (when implemented)
 ```
 
-### Project Structure
-```
-src/
-├── config/          # Configuration management
-├── middleware/      # Express middleware
-├── routes/          # API route handlers
-├── services/        # Business logic services
-├── types/           # TypeScript type definitions
-├── utils/           # Utility functions
-└── index.ts         # Application entry point
-
-schemas/             # JSON Schema definitions
-├── healthcare-plan.json
-```
-
-## Redis Data Management
-
-### Using redis-cli
-```bash
-# Connect to Redis
-redis-cli
-
-# List all API keys
-redis-cli KEYS "healthcare_api:*"
-
-# Get specific plan data
-redis-cli GET "healthcare_api:data:plans:12xvxc345ssdsds-508"
-
-# List all plan IDs
-redis-cli SMEMBERS "healthcare_api:index:plans"
-```
-
-### Admin Interface
-Use the admin endpoints to manage Redis data through the API:
-
-```bash
-# List all Redis keys
-GET /admin/redis/keys
-
-# Get specific key value
-GET /admin/redis/key/healthcare_api:data:plans:123
-
-# Clear all cache (development only)
-DELETE /admin/cache/clear
-```
-
-## Error Handling
-
-The API returns consistent error responses:
-
-```json
-{
-  "error": "Validation Error",
-  "message": "Schema validation failed",
-  "details": {...},
-  "timestamp": "2023-12-01T10:00:00.000Z",
-  "path": "/api/plans",
-  "statusCode": 400
-}
-```
-
-### HTTP Status Codes
-- `200` - Success
-- `201` - Created
-- `204` - No Content (successful deletion)
-- `304` - Not Modified (caching)
-- `400` - Bad Request (validation errors)
-- `401` - Unauthorized (authentication required)
-- `403` - Forbidden (insufficient permissions)
-- `404` - Not Found
-- `409` - Conflict (resource already exists)
-- `412` - Precondition Failed (ETag mismatch)
-- `500` - Internal Server Error
-
-## Security
-
-### Authentication
-- **Google OAuth2** with RS256 JWT tokens
-- **Bearer token** authentication
-- **Admin role** checking for sensitive operations
-
-### Headers
-- **Helmet.js** for security headers
-- **CORS** configuration
-- **Request timeout** protection
-- **Rate limiting** (configurable)
-
-### Data Validation
-- **JSON Schema** validation for all inputs
-- **Input sanitization** for logging
-- **ETag verification** for updates
-
-## Monitoring & Logging
-
-### Health Check
-```bash
-GET /health
-GET /admin/health  # Detailed health check
-```
-
-### Logging
-- **Morgan** for HTTP request logging
-- **Structured logging** with timestamps
-- **Error tracking** with stack traces
-- **Performance monitoring** with response times
-
-## Testing
-
-### Manual Testing
-1. **Start the server** with `npm run dev`
-2. **Get a JWT token** from Google OAuth2
-3. **Test endpoints** with curl or Postman:
-
-```bash
-# Test without auth (development mode)
-curl http://localhost:3000/api/plans
-
-# Test with auth
-curl -H "Authorization: Bearer <token>" \
-     -H "Content-Type: application/json" \
-     -d @test-plan.json \
-     http://localhost:3000/api/plans
-```
-
-### Example Test Data
-Create `test-plan.json`:
-```json
-{
-  "planCostShares": {
-    "deductible": 2000,
-    "_org": "example.com",
-    "copay": 23,
-    "objectId": "1234vxc2324sdf-501",
-    "objectType": "membercostshare"
-  },
-  "linkedPlanServices": [{
-    "linkedService": {
-      "_org": "example.com",
-      "objectId": "1234520xvc30asdf-502",
-      "objectType": "service",
-      "name": "Yearly physical"
-    },
-    "planserviceCostShares": {
-      "deductible": 10,
-      "_org": "example.com",
-      "copay": 0,
-      "objectId": "1234512xvc1314asdfs-503",
-      "objectType": "membercostshare"
-    },
-    "_org": "example.com",
-    "objectId": "27283xvx9asdff-504",
-    "objectType": "planservice"
-  }],
-  "_org": "example.com",
-  "objectId": "12xvxc345ssdsds-508",
-  "objectType": "plan",
-  "planType": "inNetwork",
-  "creationDate": "12-12-2017"
-}
-```
-
 ## Troubleshooting
 
 ### Common Issues
@@ -467,22 +227,11 @@ NODE_ENV=development
 LOG_LEVEL=debug
 ```
 
-## Contributing
-
-1. Fork the repository
-2. Create a feature branch
-3. Make your changes
-4. Add tests if applicable
-5. Submit a pull request
-
 ## License
 
-MIT License - see LICENSE file for details
+MIT License
 
 ## Support
 
-For questions or issues:
-1. Check this README
-2. Review the API documentation at `/docs`
-3. Check server logs for error details
-4. Open an issue on GitHub
+- **Author**: Zihan Zhu
+- **Email**: [zihan.zhu.career@gmail.com]
